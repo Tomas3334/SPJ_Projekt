@@ -1,0 +1,11 @@
+{
+  "seed": 2026,
+  "dense_weight": 0.5,
+  "language_weights": {},
+  "llm": {
+    "shortlist": 20,
+    "model": "qwen2.5:3b",
+    "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+    "ollama_version": "0.40.14"
+  }
+}

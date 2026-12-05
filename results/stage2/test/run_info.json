@@ -1,0 +1,12 @@
+{
+  "split": "test",
+  "n": 4910,
+  "llm_per_group": null,
+  "baseline_dir": "runs",
+  "data_root": "data\\llms4subjects\\shared-task-datasets",
+  "bootstrap_repeats": 2000,
+  "runtime_s": 2917.3910000000033,
+  "python": "3.12.3",
+  "numpy": "2.5.4",
+  "pandas": "3.1.0"
+}

@@ -1,0 +1,67 @@
+{
+  "error_decomposition_hybrid": {
+    "overall": {
+      "n_gold": 13085,
+      "top5": 0.3896064195643867,
+      "rank_6_50": 0.2677875429881544,
+      "cut_by_fusion": 0.0334734428735193,
+      "not_retrieved": 0.3091325945739396
+    },
+    "de": {
+      "n_gold": 5037,
+      "top5": 0.40798094103633115,
+      "rank_6_50": 0.23466349017272187,
+      "cut_by_fusion": 0.029779630732578916,
+      "not_retrieved": 0.3275759380583681
+    },
+    "en": {
+      "n_gold": 8048,
+      "top5": 0.37810636182902585,
+      "rank_6_50": 0.2885188866799205,
+      "cut_by_fusion": 0.03578528827037773,
+      "not_retrieved": 0.2975894632206759
+    }
+  },
+  "llm_effect": {
+    "llm_20": {
+      "n": 226,
+      "better": 27,
+      "worse": 38,
+      "same": 161,
+      "status": {
+        "reranked": 219,
+        "invalid_output": 7
+      },
+      "de": {
+        "n": 101,
+        "better": 13,
+        "worse": 12
+      },
+      "en": {
+        "n": 125,
+        "better": 14,
+        "worse": 26
+      }
+    },
+    "llm_50": {
+      "n": 226,
+      "better": 29,
+      "worse": 58,
+      "same": 139,
+      "status": {
+        "reranked": 217,
+        "invalid_output": 9
+      },
+      "de": {
+        "n": 101,
+        "better": 8,
+        "worse": 18
+      },
+      "en": {
+        "n": 125,
+        "better": 21,
+        "worse": 40
+      }
+    }
+  }
+}

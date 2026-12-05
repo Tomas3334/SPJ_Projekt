@@ -1,12 +1,26 @@
-# Baseline: kNN prenos GND hesiel (LLMs4Subjects, kolekcia tib-core)
+# Automatické priraďovanie GND hesiel (LLMs4Subjects, kolekcia tib-core)
 
-Funkčný a reprodukovateľný baseline pre 1. etapu projektu *Automatické priraďovanie predmetových
-tagov k dokumentom z knižničného katalógu* (SemEval-2025 Task 5 – LLMs4Subjects).
+Kód projektu *Automatické priraďovanie predmetových tagov k dokumentom z knižničného katalógu*
+(SemEval-2025 Task 5 – LLMs4Subjects).
 
 **Úloha:** zo zadaného názvu a abstraktu záznamu z katalógu TIBKAT (EN alebo DE) vrátiť
 zoradený zoznam 50 predmetových hesiel GND.
 
-## Čo baseline robí
+| Etapa | Obsah | Dokumentácia |
+|---|---|---|
+| 1. etapa | kNN baseline (multilingual-e5-base, TF-IDF, zero-shot) | tento súbor |
+| 2. etapa | hybrid e5 + TF-IDF (fúzia RRF) a preusporiadanie lokálnym LLM | [ETAPA2.md](ETAPA2.md), súhrn [nižšie](#2-etapa-hybrid-a-preusporiadanie-pomocou-llm) |
+| doplnok | webová aplikácia GND Subject Finder | [APP.md](APP.md) |
+
+**Súhrn výsledkov na oficiálnom teste (4 910 záznamov):**
+
+| Systém | avgR | R@5 | F1@5 |
+|---|---|---|---|
+| kNN multilingual-e5-base (baseline, 1. etapa) | 0,637 | 0,484 | 0,277 |
+| **hybrid e5 + TF-IDF (2. etapa)** | **0,658** | **0,508** | **0,290** |
+| hybrid + preusporiadanie qwen2.5:3b (2. etapa) | 0,653 | 0,437 | 0,247 |
+
+## Čo baseline robí (1. etapa)
 
 ```
 názov + abstrakt ──► embedding (multilingual-e5-base, bez dolaďovania)
@@ -32,7 +46,8 @@ názov + abstrakt ──► embedding (multilingual-e5-base, bez dolaďovania)
 * **Zero-shot variant (`--method label`)** porovnáva dokument priamo s názvami hesiel GND
   (prístup silp_nlp / TartuNLP). Slúži na porovnanie.
 
-Nič sa netrénuje ani nedolaďuje, nepoužíva sa LLM ani platené API.
+Baseline nič netrénuje ani nedolaďuje a nepoužíva LLM ani platené API. LLM pribudol až
+v 2. etape, a to iba lokálne cez Ollama.
 
 ## Požiadavky
 
@@ -42,7 +57,8 @@ Nič sa netrénuje ani nedolaďuje, nepoužíva sa LLM ani platené API.
 | Python | **3.12** (oficiálny eval skript vyžaduje ≥ 3.12) |
 | git | potrebný na stiahnutie dát ([git-scm.com](https://git-scm.com/download/win)) |
 | GPU | odporúčaná NVIDIA (cieľová: RTX 3060 Laptop 6 GB); funguje aj CPU, len pomalšie |
-| disk | ~0,5 GB dáta + ~1,1 GB model |
+| disk | ~0,5 GB dáta + ~1,1 GB model (+ ~1,9 GB model qwen2.5:3b pre 2. etapu) |
+| Ollama | iba pre LLM v 2. etape: [ollama.com](https://ollama.com), overené na verzii 0.40.14 |
 
 Testované verzie: torch 2.14, sentence-transformers 6.2, transformers 5.20, scikit-learn 1.9, numpy 2.5, pandas 3.0.
 
@@ -172,6 +188,69 @@ TF-IDF výsledky boli namerané na CPU (2 jadrá, ~1 min na beh). Výsledky e5 b
 Windows 11, Python 3.12.3 a RTX 3060 Laptop. Test trval 227 s vrátane kódovania. Na tom istom
 počítači sa zopakovali aj čísla TF-IDF testu funkčnosti, čo potvrdzuje reprodukovateľnosť.
 
+Pri opakovaní TF-IDF testu na počítači s Windows a RTX 3060 (2. etapa) vyšlo avgR 0,6273
+a R@5 0,4790. Malý rozdiel oproti tabuľke vzniká numerickými rozdielmi medzi platformami,
+ktoré menia poradie hesiel s takmer rovnakým skóre. V 2. etape sa všetky varianty porovnávajú
+na predikciách z toho istého behu.
+
+## 2. etapa: hybrid a preusporiadanie pomocou LLM
+
+Úplný popis metódy, experimentov, interpretácie a obmedzení je v [ETAPA2.md](ETAPA2.md).
+
+* **Hybrid** ([src/fusion.py](src/fusion.py)) spája zoznamy 50 kandidátov z kNN e5 a kNN TF-IDF
+  váženou fúziou Reciprocal Rank Fusion. Váha w = 0,5 bola zvolená na dev z hodnôt 0,25 / 0,5 / 0,75.
+* **Preusporiadanie pomocou LLM** ([src/llm_rerank.py](src/llm_rerank.py)): lokálny model
+  qwen2.5:3b (Ollama) dostane názov a abstrakt dokumentu a prvých 20 kandidátov hybridu
+  s názvami zo slovníka GND. Vráti až 10 najvhodnejších, ktoré sa presunú na začiatok zoznamu.
+  Počet kandidátov (20 alebo 50) bol zvolený na vzorke z dev.
+
+### Spustenie (po krokoch 1–7 vyššie)
+
+```powershell
+ollama pull qwen2.5:3b
+python run_baseline.py --split dev --method knn --encoder tfidf --k-neighbors 300 --power 3
+python run_baseline.py --split test --method knn --encoder tfidf --k-neighbors 300 --power 3
+# ladenie na dev (~7 min na RTX 3060)
+python run_stage2.py --split dev --out-dir runs/stage2_dev_llm --llm-model qwen2.5:3b --shortlists 20 50 --llm-per-group 25
+# finálny test so zmrazenou konfiguráciou z dev (~50 min, z toho LLM ~48 min)
+python run_stage2.py --split test --out-dir runs/stage2_test --config runs/stage2_dev_llm/frozen_config.json
+# rozpis podľa jazyka a typu, rozklad chýb, príklady
+python analyze_stage2.py --run-dir runs/stage2_test --split test
+```
+
+`run_stage2.py` potrebuje úplné behy oboch baseline v `runs/` s parametrami e5 k = 200, p = 64
+a TF-IDF k = 300, p = 3. Ak chýbajú alebo majú iné parametre, skript sa ukončí s chybou.
+Krátky beh s `--limit` nestačí.
+
+### Výsledky (test, 4 910 záznamov)
+
+| variant | avgR | P@5 | R@5 | F1@5 | R@10 | R@20 | R@50 |
+|---|---|---|---|---|---|---|---|
+| kNN e5 (baseline) | 0.6371 | 0.1969 | 0.4837 | 0.2767 | 0.5642 | 0.6307 | 0.7041 |
+| kNN TF-IDF | 0.6273 | 0.1951 | 0.4790 | 0.2740 | 0.5528 | 0.6215 | 0.6959 |
+| **hybrid (RRF, w = 0,5)** | **0.6582** | **0.2059** | **0.5081** | **0.2899** | 0.5754 | 0.6471 | 0.7271 |
+| hybrid + LLM (qwen2.5:3b, 20 kandidátov) | 0.6532 | 0.1752 | 0.4366 | 0.2467 | 0.5817 | 0.6471 | 0.7271 |
+
+Párový bootstrap, 95 % interval:
+
+| porovnanie | Δ avgR | Δ R@5 |
+|---|---|---|
+| hybrid − e5 | +0.021 [0.016; 0.027] | +0.024 [0.013; 0.038] |
+| hybrid − TF-IDF | +0.031 [0.024; 0.038] | +0.029 [0.016; 0.044] |
+| hybrid + LLM − hybrid | −0.005 [−0.008; −0.001] | −0.071 [−0.097; −0.047] |
+
+* Hybrid celkovo štatisticky významne prekonal oba baseline. V avgR je najlepší v oboch jazykoch
+  a v R@5 vo všetkých typoch dokumentov. Jediná výnimka: v angličtine je R@5 hybridu
+  na úrovni TF-IDF (0,461 oproti 0,464).
+* Preusporiadanie malým lokálnym LLM R@5 výrazne zhoršilo, najmä pri anglických záznamoch,
+  kde musí model posudzovať nemecké heslá GND. Výsledným systémom je preto hybrid bez LLM.
+* Približne 29 % referenčných hesiel nenájde ani jeden baseline, takže ich nemôže
+  doplniť ani preusporiadanie.
+
+Výsledky boli namerané na Windows 11, RTX 3060 Laptop 6 GB, Ollama 0.40.14. Súhrnné výstupy sú
+v [results/stage2/](results/stage2/). Výsledky pôvodného behu na MacBooku Air
+(`povodny_beh_macbook_*`) sa zhodujú v rámci ±0,001 avgR hybridu.
+
 ## Riešenie problémov
 
 * **`CUDA out of memory`** → `--batch-size 16`
@@ -183,13 +262,24 @@ počítači sa zopakovali aj čísla TF-IDF testu funkčnosti, čo potvrdzuje re
 
 ```
 spj_baseline/
-├── README.md             – tento návod
+├── README.md             – tento návod (1. etapa + súhrn 2. etapy)
+├── ETAPA2.md             – dokumentácia 2. etapy (metóda, výsledky, diskusia, obmedzenia)
+├── APP.md                – webová aplikácia GND Subject Finder
 ├── requirements.txt
+├── requirements-app.txt  – navyše pre webovú aplikáciu
 ├── download_data.py      – stiahnutie dát (git sparse checkout, pevný commit)
-├── run_baseline.py       – hlavný skript: dáta → embeddingy → kNN → predikcie → metriky
+├── run_baseline.py       – 1. etapa: dáta → embeddingy → kNN → predikcie → metriky
+├── run_stage2.py         – 2. etapa: fúzia, preusporiadanie pomocou LLM, bootstrap
+├── analyze_stage2.py     – 2. etapa: rozpis podľa jazyka a typu, rozklad chýb, príklady
+├── app.py                – webová aplikácia (Flask)
+├── templates/, static/   – šablóna a štýly aplikácie
+├── results/              – súhrnné metriky behov (predikcie sú iba v runs/, mimo gitu)
+│   └── stage2/           – dev/, test/ a pôvodný beh na MacBooku
 └── src/
     ├── data.py           – načítanie JSON-LD záznamov a slovníka GND
     ├── encoders.py       – multilingual-e5 (sentence-transformers) a TF-IDF
     ├── retrieval.py      – vyhľadávanie susedov a kNN skórovanie hesiel
-    └── evaluation.py     – P/R/F1@k zhodné s oficiálnym skriptom
+    ├── evaluation.py     – P/R/F1@k zhodné s oficiálnym skriptom
+    ├── fusion.py         – vážené RRF, vzorkovanie, párový bootstrap, pokrytie kandidátov
+    └── llm_rerank.py     – preusporiadanie kandidátov lokálnym LLM cez Ollama
 ```
