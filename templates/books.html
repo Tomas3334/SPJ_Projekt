@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GND Subject Finder</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='books.css') }}">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="collection">GND · Subject indexing</p>
+      <h1>Find subject headings<br>for a book.</h1>
+      <p>Enter a title and abstract in English or German to get five suggestions from the GND vocabulary.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="input-panel" aria-labelledby="book-details">
+        <h2 id="book-details">Book details</h2>
+        <div class="examples" aria-label="Example books">
+          <span>Try an example</span>
+          <a lang="en" href="{{ url_for('home', example='en') }}#book-details">English</a>
+          <a lang="de" href="{{ url_for('home', example='de') }}#book-details">Deutsch</a>
+        </div>
+        <form method="post" action="{{ url_for('suggest') }}#results">
+          <label for="title">Title</label>
+          <input id="title" name="title" value="{{ title }}" maxlength="{{ title_limit }}" required>
+          <label for="abstract">Abstract</label>
+          <textarea id="abstract" name="abstract" rows="8" maxlength="{{ abstract_limit }}" required aria-describedby="abstract-note">{{ abstract }}</textarea>
+          <p class="hint" id="abstract-note">Up to {{ abstract_limit }} characters</p>
+          <button type="submit">Suggest headings <span aria-hidden="true">→</span></button>
+        </form>
+      </section>
+
+      <section class="results" id="results" aria-labelledby="headings">
+        <h2 id="headings">Suggested headings</h2>
+        {% if error %}
+          <p class="error" role="alert">{{ error }}</p>
+        {% elif results %}
+          <ol>
+            {% for heading in results %}
+              <li>
+                {% if heading.url %}
+                  <a href="{{ heading.url }}">{{ heading.name }}</a>
+                {% else %}
+                  <strong>{{ heading.name }}</strong>
+                {% endif %}
+                <span>{{ heading.code }}</span>
+              </li>
+            {% endfor %}
+          </ol>
+          <p class="hint">Suggestions are ordered by relevance. Review them before cataloguing.</p>
+        {% else %}
+          <p class="empty">Suggestions will appear here after you submit a book.</p>
+        {% endif %}
+      </section>
+    </div>
+    <footer><a href="https://github.com/Tomas3334/SPJ_Projekt">Project repository</a></footer>
+  </main>
+</body>
+</html>

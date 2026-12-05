@@ -45,7 +45,8 @@ class DenseEncoder:
             return ""
         return "query: " if kind == "doc" else "passage: "
 
-    def encode(self, texts: list[str], kind: str = "doc", cache_key: str | None = None) -> np.ndarray:
+    def encode(self, texts: list[str], kind: str = "doc", cache_key: str | None = None,
+               *, cache_only: bool = False) -> np.ndarray:
         texts = [self._prefix(kind) + t for t in _clip(texts)]
         cache_file = None
         if cache_key:
@@ -55,6 +56,8 @@ class DenseEncoder:
             if cache_file.exists():
                 print(f"[encoder] načítavam z cache: {cache_file.name}")
                 return np.load(cache_file)
+        if cache_only:
+            raise FileNotFoundError(f"Chýbajú pripravené embeddingy: {cache_file}")
         emb = self.model.encode(texts, batch_size=self.batch_size, normalize_embeddings=True,
                                 convert_to_numpy=True, show_progress_bar=True)
         emb = emb.astype(np.float32)

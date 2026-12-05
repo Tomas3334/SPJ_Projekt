@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  --ink: #211e28;
+  --muted: #585462;
+  --accent: #513787;
+  --line: #dcd5e6;
+  --paper: #f7f4fb;
+  font: 16px/1.55 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+main { width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding: 60px 0 24px; }
+header { border-top: 3px solid var(--accent); padding: 20px 0 35px; }
+.collection { color: var(--accent); font-size: .83rem; font-weight: 700; }
+h1, h2 { font-family: Georgia, serif; font-weight: normal; line-height: 1.12; }
+h1 { margin: 16px 0; font-size: clamp(2.6rem, 7vw, 5rem); letter-spacing: -.055em; }
+h2 { margin: 0 0 20px; font-size: 1.75rem; }
+p { margin: 0; }
+header > p:last-child { color: var(--muted); max-width: 60ch; }
+.workspace { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; }
+.workspace > section { border: 1px solid var(--line); padding: clamp(20px, 3vw, 36px); border-radius: 6px; min-width: 0; }
+.input-panel { background: white; }
+.results { background: #ede7f7; }
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; color: var(--muted); font-size: .9rem; }
+.examples a { border: 1px solid var(--line); border-radius: 4px; padding: 3px 9px; }
+label { display: block; font-weight: 650; margin: 12px 0 5px; }
+input, textarea { display: block; width: 100%; padding: 10px 12px; border: 1px solid #8a8097; border-radius: 4px; background: white; font: inherit; color: inherit; }
+textarea { resize: vertical; }
+button { margin-top: 18px; border: 0; border-radius: 4px; color: white; background: var(--accent); cursor: pointer; font: inherit; font-weight: 650; padding: 10px 15px; }
+button span { margin-left: 14px; }
+a { color: var(--accent); text-underline-offset: .15em; }
+:focus-visible { outline: 3px solid #7656af; outline-offset: 3px; }
+.empty, .hint, li span { color: var(--muted); }
+.hint { margin-top: 5px; font-size: .83rem; }
+.results ol { margin: 0 0 14px; padding-left: 23px; }
+.results li { border-bottom: 1px solid var(--line); padding: 10px 0 11px 6px; overflow-wrap: anywhere; }
+.results li span { display: block; font-size: .8rem; }
+.error { border-left: 3px solid #a1324c; color: #7d2239; padding-left: 10px; }
+footer { margin-top: 25px; font-size: .86rem; }
+@media (max-width: 740px) {
+  main { width: calc(100% - 28px); padding-top: 22px; }
+  .workspace { grid-template-columns: 1fr; }
+  header { padding-bottom: 24px; }
+}
