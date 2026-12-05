@@ -1,0 +1,9 @@
+{
+  "llm_20": {
+    "status": {
+      "reranked": 4835,
+      "invalid_output": 75
+    },
+    "runtime_s": 2890.5320000000065
+  }
+}
