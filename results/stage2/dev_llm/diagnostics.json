@@ -1,0 +1,16 @@
+{
+  "llm_20": {
+    "status": {
+      "reranked": 223,
+      "invalid_output": 3
+    },
+    "runtime_s": 309.54205166595057
+  },
+  "llm_50": {
+    "status": {
+      "reranked": 217,
+      "invalid_output": 9
+    },
+    "runtime_s": 1149.661315916921
+  }
+}
