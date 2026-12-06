@@ -1,0 +1,11 @@
+.git
+.venv
+**/__pycache__
+**/.DS_Store
+results
+data/llms4subjects/.git
+data/llms4subjects/shared-task-datasets/TIBKAT/tib-core-subjects/data/test
+runs/*
+!runs/cache
+runs/cache/*
+!runs/cache/*_train+dev_idx__*.npy
