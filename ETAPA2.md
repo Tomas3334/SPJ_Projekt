@@ -241,7 +241,7 @@ Rozklad chýb ukazuje, že približne 29 % referenčných hesiel chýba medzi ka
 
 ### Postup
 
-Prostredie a dáta pripravte podľa [README.md](README.md), kroky 1–3. Potom nainštalujte [Ollama](https://ollama.com) a stiahnite model:
+Prostredie a dáta pripravte podľa [README.md](README.md), kroky 0–3. Potom nainštalujte [Ollama](https://ollama.com). Po inštalácii sa otvorí jej uvítacie okno, ktoré stačí zavrieť, Ollama ďalej beží na pozadí. Stiahnite model:
 
 ```powershell
 ollama pull qwen2.5:3b
@@ -261,11 +261,13 @@ python run_stage2.py --split dev --out-dir runs/stage2_dev_llm --llm-model qwen2
 ```
 Vznikne `runs/stage2_dev_llm/frozen_config.json`. Bez `--llm-model` sa vyladí iba fúzia.
 
-**3. Finálny test so zmrazenou konfiguráciou, približne 50 min:**
+**3. Finálny test so zmrazenou konfiguráciou, približne 50–65 min:**
 ```powershell
 python run_stage2.py --split test --out-dir runs/stage2_test --config runs/stage2_dev_llm/frozen_config.json
 ```
 LLM beží na celom teste. Na vzorku ho obmedzíte parametrom `--llm-per-group N`. Skript odmietne beh, ak sa digest modelu alebo verzia Ollama líšia od ladenia na dev. Výstupný priečinok nesmie existovať. Pri opakovaní teda použite nový názov alebo starý priečinok zmažte. Odpovede LLM sa ukladajú do `runs/stage2_llm_cache`. Ak chcete merať čas bez cache, cache vymažte.
+
+V konzole sa vypíšu iba e5, TF-IDF a hybrid. Výsledky s LLM sú v `runs/stage2_test/llm_comparison/comparison.csv` a `bootstrap.json`, čas behu LLM a počet neplatných odpovedí v `llm_comparison/diagnostics.json` a celkový čas v `run_info.json`.
 
 **4. Doplnková analýza (rozpis podľa jazyka a typu, rozklad chýb, príklady):**
 ```powershell
@@ -287,6 +289,19 @@ Experiment najprv spustila Eliška Mišková na MacBooku Air, výsledky sú v `r
 | dev: čas LLM-20 / LLM-50 | 310 s / 1 150 s | 138 s / 229 s |
 
 Malé rozdiely v baseline vznikajú numerickými rozdielmi medzi platformami (výpočet embeddingov, TF-IDF), ktoré menia poradie pri takmer rovnakom skóre. Rozdiely LLM vznikajú rozdielnym hardvérovým výpočtom, keďže GPU a Apple Metal nedávajú bitovo zhodné výsledky ani pri `temperature 0`. Všetky závery sú na oboch počítačoch rovnaké.
+
+**Nezávislá reprodukcia mimo tímu.** Juraj F. spustil projekt iba podľa tejto dokumentácie (commit `23e6d31`, Windows 11 Pro, RTX 4060 Laptop 8 GB, Python 3.12.10, torch 2.11.0, Ollama 0.40.21, rovnaký digest modelu):
+
+| Metrika (test) | RTX 3060 (tím) | RTX 4060 (Juraj F.) |
+|---|---|---|
+| e5: avgR / R@5 | 0,6371 / 0,4837 | 0,6375 / 0,4842 |
+| TF-IDF: avgR / R@5 | 0,6273 / 0,4790 | 0,6273 / 0,4790 |
+| hybrid: avgR / R@5 | 0,6582 / 0,5081 | 0,6587 / 0,5096 |
+| Δ avgR hybrid − e5 [95 % interval] | +0,0212 [0,0158; 0,0273] | +0,0212 [0,0157; 0,0275] |
+| zvolený počet kandidátov pre LLM | 20 | 50 |
+| hybrid + LLM: R@5 | 0,4366 | 0,3913 |
+
+Baseline a hybrid sa zhodujú s odchýlkou najviac 0,0015. Pri LLM vybralo ladenie na dev 50 kandidátov (dev vzorka: LLM-20 0,405, LLM-50 0,424), pravdepodobne pre novšiu verziu Ollamy a iný hardvér. Záver, že LLM zhoršuje R@5 oproti hybridu, platí aj tu (Δ R@5 −0,118 [−0,144; −0,093]).
 
 ## 9. Výstupy
 

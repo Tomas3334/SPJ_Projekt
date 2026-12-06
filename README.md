@@ -53,26 +53,50 @@ v 2. etape, a to iba lokálne cez Ollama.
 
 | | |
 |---|---|
-| OS | otestované na Linuxe; návod je písaný pre Windows (PowerShell) |
-| Python | **3.12** (oficiálny eval skript vyžaduje ≥ 3.12) |
-| git | potrebný na stiahnutie dát ([git-scm.com](https://git-scm.com/download/win)) |
+| OS | otestované na Windows 11 a Linuxe; návod je písaný pre Windows (PowerShell) |
+| Python | **3.12** (oficiálny eval skript vyžaduje ≥ 3.12), inštalácia v kroku 0 |
+| git | potrebný na stiahnutie projektu a dát ([git-scm.com](https://git-scm.com/download/win)), inštalácia v kroku 0 |
 | GPU | odporúčaná NVIDIA (cieľová: RTX 3060 Laptop 6 GB); funguje aj CPU, len pomalšie |
 | disk | ~0,5 GB dáta + ~1,1 GB model (+ ~1,9 GB model qwen2.5:3b pre 2. etapu) |
-| Ollama | iba pre LLM v 2. etape: [ollama.com](https://ollama.com), overené na verzii 0.40.14 |
+| Ollama | iba pre LLM v 2. etape: [ollama.com](https://ollama.com), overené na verziách 0.40.14 a 0.40.21 |
 
-Testované verzie: torch 2.14, sentence-transformers 6.2, transformers 5.20, scikit-learn 1.9, numpy 2.5, pandas 3.0.
+Testované verzie: torch 2.11 a 2.14, sentence-transformers 6.2, transformers 5.20, scikit-learn 1.9, numpy 2.5, pandas 3.0.
 
 ## Návod na spustenie (Windows / PowerShell)
 
-Všetky príkazy sa spúšťajú v priečinku `spj_baseline`.
+### 0. Python 3.12, git a stiahnutie projektu
+Ak Python 3.12 alebo git ešte nemáte, nainštalujte ich, napríklad cez winget:
+```powershell
+winget install Python.Python.3.12
+winget install Git.Git
+```
+Po inštalácii **zatvorte a znova otvorte PowerShell**, inak sa príkazy `py` a `git` nenájdu.
+Overte inštaláciu príkazmi `py -3.12 --version` a `git --version`. Ak máte nainštalované
+aj iné verzie Pythonu, nevadí to, návod si vyberie 3.12 cez `py -3.12`.
+
+Potom stiahnite projekt a prejdite do jeho priečinka:
+```powershell
+git clone https://github.com/Tomas3334/SPJ_Projekt
+cd SPJ_Projekt
+```
+**Všetky ďalšie príkazy sa spúšťajú v tomto koreňovom priečinku repozitára.**
 
 ### 1. Virtuálne prostredie
+PowerShell predvolene blokuje spúšťanie skriptov, a tým aj aktiváciu prostredia. Pred prvou
+aktiváciou to povoľte pre svojho používateľa:
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+Potom vytvorte a aktivujte prostredie:
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
+```
+Skontrolujte, že riadok v PowerShelli teraz začína `(.venv)`. Ak nie, prostredie nie je
+aktívne a ďalšie príkazy by inštalovali balíky do globálneho Pythonu.
+```powershell
 python -m pip install --upgrade pip
 ```
-(Ak PowerShell zablokuje aktiváciu: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.)
 
 ### 2. PyTorch s CUDA + ostatné balíky
 ```powershell
@@ -83,7 +107,8 @@ python -c "import torch; print(torch.__version__, torch.cuda.is_available(), tor
 Ak by `cu128` nefungoval, vyberte príkaz pre Windows / pip / CUDA na
 [pytorch.org/get-started](https://pytorch.org/get-started/locally/).
 Posledný príkaz musí vypísať `True` a názov GPU. Ak vypíše `False`, aktualizujte ovládač NVIDIA.
-Bez GPU všetko funguje aj na CPU, len pomalšie.
+Bez GPU všetko funguje aj na CPU, len pomalšie. Nainštaluje sa aktuálna verzia torch pre CUDA 12.8,
+overené sú verzie 2.11 aj 2.14.
 
 ### 3. Dáta
 ```powershell
@@ -109,7 +134,10 @@ Index = train, dopyty = dev. Skript vyskúša všetky kombinácie a vypíše tab
 ```powershell
 python run_baseline.py --split dev --method knn --k-neighbors 30 50 100 150 200 300 --power 1 8 16 32 64 128 256
 ```
-Pri prvom spustení sa stiahne model (~1,1 GB) a zakódujú sa texty (~5 min na RTX 3060 Laptop).
+Pri prvom spustení sa stiahne model (~1,1 GB) a zakódujú sa texty. Podľa rýchlosti pripojenia
+môže prvý beh trvať aj 20 minút, samotné kódovanie trvá na GPU iba niekoľko minút. Varovania
+o chýbajúcom `HF_TOKEN` a o nepodporovaných symbolických odkazoch (symlinks) vo Windows
+nemajú vplyv na výsledky a môžete ich ignorovať.
 Embeddingy sa uložia do `runs/cache/`, takže ďalšie behy trvajú ~1 min. Z výpisu
 (alebo z `runs/knn_multilingual-e5-base_tib-core-subjects_dev/grid.csv`) zoberte kombináciu
 s najvyšším `avgR` (priemerný recall@5…50, hlavná metrika súťaže). Ak optimum padne na kraj gridu,
@@ -206,13 +234,16 @@ na predikciách z toho istého behu.
 
 ### Spustenie (po krokoch 1–7 vyššie)
 
+Nainštalujte [Ollama](https://ollama.com). Po inštalácii sa otvorí jej uvítacie okno, ktoré stačí
+zavrieť, Ollama ďalej beží na pozadí. Overte ju príkazom `ollama --version`.
+
 ```powershell
 ollama pull qwen2.5:3b
 python run_baseline.py --split dev --method knn --encoder tfidf --k-neighbors 300 --power 3
 python run_baseline.py --split test --method knn --encoder tfidf --k-neighbors 300 --power 3
 # ladenie na dev (~7 min na RTX 3060)
 python run_stage2.py --split dev --out-dir runs/stage2_dev_llm --llm-model qwen2.5:3b --shortlists 20 50 --llm-per-group 25
-# finálny test so zmrazenou konfiguráciou z dev (~50 min, z toho LLM ~48 min)
+# finálny test so zmrazenou konfiguráciou z dev (~50–65 min, takmer celý čas zaberá LLM)
 python run_stage2.py --split test --out-dir runs/stage2_test --config runs/stage2_dev_llm/frozen_config.json
 # rozpis podľa jazyka a typu, rozklad chýb, príklady
 python analyze_stage2.py --run-dir runs/stage2_test --split test
@@ -221,6 +252,21 @@ python analyze_stage2.py --run-dir runs/stage2_test --split test
 `run_stage2.py` potrebuje úplné behy oboch baseline v `runs/` s parametrami e5 k = 200, p = 64
 a TF-IDF k = 300, p = 3. Ak chýbajú alebo majú iné parametre, skript sa ukončí s chybou.
 Krátky beh s `--limit` nestačí.
+
+**Kde nájdete výsledky.** `run_stage2.py` vypíše v konzole iba e5, TF-IDF a hybrid. Výsledky
+s LLM a čas behu sú v súboroch v priečinku `runs/stage2_test/`:
+
+| súbor | obsah |
+|---|---|
+| `comparison.csv`, `bootstrap.json` | e5, TF-IDF, hybrid a ich porovnanie |
+| `llm_comparison/comparison.csv` | všetky varianty vrátane LLM |
+| `llm_comparison/bootstrap.json` | LLM oproti hybridu a e5 |
+| `llm_comparison/diagnostics.json` | čas behu LLM a počet neplatných odpovedí |
+| `run_info.json` | celkový čas behu (`runtime_s`) a verzie |
+
+Na inom hardvéri alebo s inou verziou Ollamy môže ladenie na dev zvoliť iný počet kandidátov
+pre LLM. V nezávislom behu s Ollama 0.40.21 vyšlo 50 namiesto 20. Záver, že LLM zhoršuje R@5,
+sa tým nemení.
 
 ### Výsledky (test, 4 910 záznamov)
 
@@ -249,7 +295,9 @@ Párový bootstrap, 95 % interval:
 
 Výsledky boli namerané na Windows 11, RTX 3060 Laptop 6 GB, Ollama 0.40.14. Súhrnné výstupy sú
 v [results/stage2/](results/stage2/). Výsledky pôvodného behu na MacBooku Air
-(`povodny_beh_macbook_*`) sa zhodujú v rámci ±0,001 avgR hybridu.
+(`povodny_beh_macbook_*`) sa zhodujú v rámci ±0,001 avgR hybridu. Nezávislý beh osoby mimo tímu
+(Windows 11, RTX 4060 Laptop) zopakoval výsledky baseline a hybridu s odchýlkou najviac 0,0015
+(pozri [ETAPA2.md](ETAPA2.md#zhoda-s-nezávislým-behom)).
 
 ## Riešenie problémov
 
@@ -257,6 +305,9 @@ v [results/stage2/](results/stage2/). Výsledky pôvodného behu na MacBooku Air
 * **`torch.cuda.is_available()` je `False`** → nainštalovaná je CPU verzia torch. Odinštalujte ju (`pip uninstall torch`) a zopakujte krok 2.
 * **Eval skript hlási `SyntaxError` pri f-stringu** → používate Python < 3.12.
 * **Pomalé na CPU** → `--model intfloat/multilingual-e5-small` (menší model).
+* **`running scripts is disabled on this system`** pri aktivácii prostredia → `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (krok 1).
+* **`git` alebo `py` sa nenašiel** hneď po inštalácii → zatvorte a znova otvorte PowerShell.
+* **Varovania `HF_TOKEN` alebo symlinks** pri sťahovaní modelu → neškodné, výsledky neovplyvňujú.
 
 ## Štruktúra
 
